@@ -103,16 +103,19 @@ async def get_all_orders_dataframe():
         )
 
         df = df.set_index("created_at")
-        df_groupby_max_mean = (
-            df.groupby(df.index.date)["total_cost"].mean().reset_index()
+        df_groupby_mean = df.groupby(df.index.date)["total_cost"].mean().reset_index()
+
+        df_groupby_min = (
+            df.groupby(df.index.normalize())["total_cost"].min().reset_index()
         )
 
         return {
             "status": "success",
             "data": {
                 "df": df.to_dict(orient="records"),
-                "df_groupby_max": df_groupby_max,
-                "df_groupby_max_mean": df_groupby_max_mean,
+                "df_groupby_max": df_groupby_max.to_dict(orient="records"),
+                "df_groupby_min": df_groupby_min.to_dict(orient="records"),
+                "df_groupby_mean": df_groupby_mean.to_dict(orient="records"),
             },
         }
     except Exception as e:
