@@ -109,6 +109,15 @@ async def get_all_orders_dataframe():
             df.groupby(df.index.normalize())["total_cost"].min().reset_index()
         )
 
+        daily_summary_df = df.groupby(df.index.date, as_index=False).agg(
+            order_count=("total_cost", "count"),
+            total_revenue=("total_cost", "sum"),
+            avg_order_value=("total_cost", "mean"),
+            max_order_value=("total_cost", "max"),
+            min_order_value=("total_cost", "min"),
+        )
+        daily_summary_df["order_count"] = daily_summary_df["order_count"].astype(int)
+
         return {
             "status": "success",
             "data": {
@@ -116,6 +125,7 @@ async def get_all_orders_dataframe():
                 "df_groupby_max": df_groupby_max.to_dict(orient="records"),
                 "df_groupby_min": df_groupby_min.to_dict(orient="records"),
                 "df_groupby_mean": df_groupby_mean.to_dict(orient="records"),
+                "daily_summary_df": daily_summary_df.to_dict(orient="records"),
             },
         }
     except Exception as e:
