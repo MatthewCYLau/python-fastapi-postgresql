@@ -71,15 +71,16 @@ async def get_all_orders(
         orders = OrderService(session).get_all_orders(startDate, endDate)
         logger.info(f"Retrieved {len(orders)} orders")
 
-        order_costs = [i.total_cost for i in orders]
+        if orders:
+            order_costs = [i.total_cost for i in orders]
 
-        order_stats = {
-            "order_count": (n := len(order_costs)),
-            "order_costs_total": (total := sum(order_costs)),
-            "order_costs_mean": total / n,
-        }
+            order_stats = {
+                "order_count": (n := len(order_costs)),
+                "order_costs_total": (total := sum(order_costs)),
+                "order_costs_mean": total / n,
+            }
 
-        logger.info(order_stats)
+            logger.info(order_stats)
 
         return orders
     except Exception as e:
