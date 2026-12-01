@@ -1,6 +1,6 @@
 import pytest
 import uuid
-from datetime import datetime
+from datetime import datetime, date
 from fastapi.testclient import TestClient
 
 from api.main import app
@@ -15,6 +15,8 @@ def mocked_repository(mocker):
         "created_at": datetime.now(),
         "name": "example",
         "price": 1.50,
+        "fulfillment_date": date.today(),
+        "fulfilled": False,
     }
     mock_order_data = {
         "id": uuid.uuid4(),
