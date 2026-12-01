@@ -15,8 +15,6 @@ def mocked_repository(mocker):
         "created_at": datetime.now(),
         "name": "example",
         "price": 1.50,
-        "fulfillment_date": date.today(),
-        "fulfilled": False,
     }
     mock_order_data = {
         "id": uuid.uuid4(),
@@ -26,6 +24,8 @@ def mocked_repository(mocker):
         "quantity": 2,
         "total_cost": 3.0,
         "product": mock_product_response,
+        "fulfillment_date": date.today(),
+        "fulfilled": False,
     }
     mocker.patch(
         "api.order.repository.OrderRepository.get_all",
