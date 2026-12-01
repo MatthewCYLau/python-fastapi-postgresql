@@ -10,6 +10,7 @@ from api.order.schemas import (
 from api.product.repository import ProductRepository
 from api.product.service import ProductService
 from api.user.service import UserService
+from api.utils.date_util import add_working_days
 
 logger = get_logger(__name__)
 
@@ -30,7 +31,9 @@ class OrderService:
 
         if user and product:
             total_cost = order_data.quantity * product.price
-            return self.repository.create(order_data, user_id, total_cost)
+            return self.repository.create(
+                order_data, user_id, total_cost, add_working_days()
+            )
 
     def get_all_orders(self, startDate, endDate) -> list[OrderResponse]:
         orders = self.repository.get_all(startDate, endDate)

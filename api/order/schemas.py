@@ -15,6 +15,8 @@ class OrderResponse(OrderBase):
     created_at: datetime
     product: ProductResponse
     total_cost: float
+    fulfillment_date: datetime
+    fulfilled: bool
 
 
 class OrdersCountResponse(BaseModel):

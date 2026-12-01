@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, Column, ForeignKey, Integer, Numeric
+from sqlalchemy import TIMESTAMP, Boolean, Column, Date, ForeignKey, Integer, Numeric
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, relationship, mapped_column
 
@@ -23,3 +23,5 @@ class Order(Base):
     product: Mapped["Product"] = relationship()
     quantity = Column(Integer, nullable=False)
     total_cost = Column(Numeric, nullable=False)
+    fulfillment_date = Column(Date, nullable=False)
+    fulfilled = Column(Boolean, unique=False, default=False)

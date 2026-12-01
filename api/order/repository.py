@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Tuple
 from sqlalchemy import and_, delete, select, func, update
 from api.config.exception import NotFoundException
@@ -15,13 +15,16 @@ class OrderRepository:
     def __init__(self, session):
         self.session = session
 
-    def create(self, order_data, user_id, total_cost: float) -> Order:
+    def create(
+        self, order_data, user_id, total_cost: float, fulfillment_date: date
+    ) -> Order:
 
         order = Order(
             user_id=user_id,
             product_id=order_data.product_id,
             quantity=order_data.quantity,
             total_cost=total_cost,
+            fulfillment_date=fulfillment_date,
         )
         self.session.add(order)
         self.session.commit()
