@@ -1,3 +1,5 @@
+from datetime import date, datetime, time
+from zoneinfo import ZoneInfo
 from api.config.logging import get_logger
 from api.order.models import Order
 from api.order.repository import OrderRepository
@@ -31,8 +33,14 @@ class OrderService:
 
         if user and product:
             total_cost = order_data.quantity * product.price
+            fulfillment_date = add_working_days()
+            dt = datetime.combine(fulfillment_date, time(10, 0), tzinfo=ZoneInfo("UTC"))
+
+            london_dt = dt.astimezone(ZoneInfo("Europe/London"))
+            logger.info(f"Fulfillment datetime: {london_dt.isoformat()}")
+
             return self.repository.create(
-                order_data, user_id, total_cost, add_working_days()
+                order_data, user_id, total_cost, fulfillment_date
             )
 
     def get_all_orders(self, startDate, endDate) -> list[OrderResponse]:

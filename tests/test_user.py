@@ -19,6 +19,7 @@ def mocked_repository(mocker):
         "date_of_birth": date(1990, 12, 4),
         "email_verified": False,
         "role": "basic",
+        "country": "GB",
     }
     mocker.patch(
         "api.user.repository.UserRepository.get_all",
