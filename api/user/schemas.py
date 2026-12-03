@@ -20,12 +20,14 @@ class UserCreate(UserBase):
     password: str
     dateOfBirth: str
     role: UserRole = UserRole.BASIC
+    country: str = "GB"
 
 
 class UserUpdate(BaseModel):
     password: str
     dateOfBirth: str
     role: UserRole
+    country: str
 
 
 class UserResponse(UserBase):
@@ -36,6 +38,7 @@ class UserResponse(UserBase):
     created_at: datetime
     date_of_birth: datetime
     role: UserRole
+    country: str
     email_verified: bool
 
 
