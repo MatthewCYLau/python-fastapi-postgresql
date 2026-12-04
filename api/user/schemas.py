@@ -24,10 +24,10 @@ class UserCreate(UserBase):
 
 
 class UserUpdate(BaseModel):
-    password: str
-    dateOfBirth: str
-    role: UserRole
-    country: str
+    password: str | None = None
+    dateOfBirth: str | None = None
+    role: UserRole | None = None
+    country: str | None = None
 
 
 class UserResponse(UserBase):

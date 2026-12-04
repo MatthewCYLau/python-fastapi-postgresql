@@ -64,23 +64,30 @@ class UserRepository:
         self.session.commit()
         logger.info(f"Deleted user with id {user_id}")
 
-    def update_by_id(self, user_id: str, user_data: UserUpdate) -> User:
+    def patch_by_id(self, user_id: str, user_data: UserUpdate) -> User:
         update_data = user_data.model_dump(exclude_unset=True)
         if not update_data:
             raise ValueError("No fields to update")
 
-        query = (
-            update(User)
-            .where(User.id == user_id)
-            .values(
-                {
-                    "date_of_birth": user_data.dateOfBirth,
-                    "hashed_password": get_password_hash(user_data.password),
-                    "role": user_data.role,
-                    "country": user_data.country,
-                }
-            )
-        )
+        field_map = {
+            "dateOfBirth": "date_of_birth",
+            "role": "role",
+            "country": "country",
+        }
+
+        values: dict[str, object] = {}
+
+        for input_key, value in update_data.items():
+            if input_key == "password":
+                if value is not None:
+                    values["hashed_password"] = get_password_hash(value)
+            elif input_key in field_map:
+                values[field_map[input_key]] = value
+
+        if not values:
+            raise ValueError("No valid fields to update")
+
+        query = update(User).where(User.id == user_id).values(values)
         result = self.session.execute(query)
 
         if result.rowcount == 0:

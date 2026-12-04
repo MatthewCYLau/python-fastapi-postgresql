@@ -50,4 +50,4 @@ class UserService:
         return Token(access_token=access_token)
 
     def update_user_by_id(self, user_id: str, user_data: UserUpdate) -> User:
-        return self.repository.update_by_id(user_id, user_data)
+        return self.repository.patch_by_id(user_id, user_data)
