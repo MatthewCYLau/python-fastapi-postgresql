@@ -72,4 +72,4 @@ def test_subsequent_requests_reuse_session_and_token(authed_session):
 def test_unauthenticated_request_to_orders_is_rejected():
     with requests.Session() as session:
         response = session.get(ORDERS_URL, timeout=15)
-        assert response.status_code in (200)
+        assert response.status_code == 401

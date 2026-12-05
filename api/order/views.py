@@ -25,7 +25,11 @@ from api.utils.rate_limiter import RateLimiter
 logger = get_logger(__name__)
 
 
-router = APIRouter(prefix="/api/v1/orders", tags=["orders"])
+router = APIRouter(
+    prefix="/api/v1/orders",
+    tags=["orders"],
+    dependencies=[Depends(get_current_user)],
+)
 rate_limiter = RateLimiter()
 query = "SELECT * FROM orders;"
 
