@@ -68,8 +68,8 @@ def test_subsequent_requests_reuse_session_and_token(authed_session):
     assert first.json() == second.json()
 
 
-# @pytest.mark.integration
-# def test_unauthenticated_request_to_orders_is_rejected():
-#     with requests.Session() as session:
-#         response = session.get(ORDERS_URL, timeout=15)
-#         assert response.status_code == 401
+@pytest.mark.integration
+def test_unauthenticated_request_to_orders_is_rejected():
+    with requests.Session() as session:
+        response = session.get(ORDERS_URL, timeout=15)
+        assert response.status_code == 401
