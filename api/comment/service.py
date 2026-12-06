@@ -13,8 +13,18 @@ class CommentService:
     def get_all_comments(
         self,
     ) -> list[CommentResponse]:
-        products = self.repository.get_all()
-        return [CommentResponse.model_validate(product) for product in products]
+        comments = self.repository.get_all()
+        return [CommentResponse.model_validate(comment) for comment in comments]
+
+    def get_comment_by_id(self, comment_id: str) -> CommentResponse:
+        comment = self.repository.get_by_id(comment_id)
+        return CommentResponse.model_validate(comment)
+
+    def update_comment_by_id(
+        self, comment_id: str, comment_data: CommentBase
+    ) -> CommentResponse:
+        comment = self.repository.update_by_id(comment_id, comment_data)
+        return CommentResponse.model_validate(comment)
 
     def delete_comment_by_id(self, comment_id: str) -> None:
         self.repository.delete_comment_by_id(comment_id)

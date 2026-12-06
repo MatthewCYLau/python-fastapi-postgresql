@@ -1,4 +1,4 @@
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from api.config.exception import NotFoundException
 from api.config.logging import get_logger
 from api.comment.models import Comment
@@ -16,6 +16,14 @@ class CommentRepository:
         query = select(Comment)
         result = self.session.execute(query)
         return list(result.scalars().all())
+
+    def get_by_id(self, comment_id: str) -> Comment:
+        query = select(Comment).where(Comment.id == comment_id)
+        result = self.session.execute(query)
+        comment = result.scalar_one_or_none()
+        if not comment:
+            raise NotFoundException(f"Comment with id {comment_id} not found")
+        return comment
 
     def create(self, comment_data) -> Comment:
 
@@ -37,6 +45,20 @@ class CommentRepository:
 
         self.session.commit()
         logger.info(f"Deleted comment with id {comment_id}")
+
+    def update_by_id(self, comment_id: str, comment_data) -> Comment:
+        update_data = comment_data.model_dump(exclude_unset=True)
+        if not update_data:
+            raise ValueError("No fields to update")
+
+        query = update(Comment).where(Comment.id == comment_id).values(**update_data)
+        result = self.session.execute(query)
+
+        if result.rowcount == 0:
+            raise NotFoundException(f"Comment with id {comment_id} not found")
+
+        self.session.commit()
+        return self.get_by_id(comment_id)
 
     def get_comments_group_by_product_id(self, product_id: str):
         query = (
