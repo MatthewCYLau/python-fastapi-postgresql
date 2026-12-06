@@ -112,7 +112,32 @@ kubernetes_io:container_memory_request_utilization{namespace_name="dev"} * 100
 sum by (path) (rate(http_request_total[5m]))
 sum(rate(container_cpu_usage_seconds_total{container!="", image!="", namespace="dev" }[5m])) by (pod, namespace)
 {"__name__"="kubernetes_io:container_cpu_request_cores", "namespace_name" ="dev"}
+```
+
+- Custom metrics
+
+```
 new_orders_total{cluster="private-gke-cluster"}
+```
+
+- Istio envoy proxy metrics
+
+```
+sum by (response_code) (
+  rate(istio_requests_total{namespace="dev", reporter="destination"}[5m])
+)
+sum by (response_code) (
+  increase(istio_requests_total{namespace="dev", reporter="destination"}[5m])
+)
+histogram_quantile(
+  0.95,
+  sum by (le, destination_workload) (
+    rate(istio_request_duration_milliseconds_bucket{
+      namespace="dev",
+      reporter="destination"
+    }[5m])
+  )
+)
 ```
 
 ## Install helm chart as release into private GKE cluster
