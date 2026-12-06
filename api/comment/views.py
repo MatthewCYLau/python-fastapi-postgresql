@@ -2,7 +2,7 @@ import uuid
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 from api.comment.repository import CommentRepository
-from api.comment.schemas import CommentBase, CommentResponse
+from api.comment.schemas import CommentBase, CommentResponse, CommentUpdate
 from api.comment.service import CommentService
 from api.config.logging import get_logger
 from api.config.database import get_session
@@ -60,7 +60,7 @@ def get_comment_by_id(
 @router.patch("/{comment_id}", response_model=CommentResponse)
 def update_comment_by_id(
     comment_id: uuid.UUID,
-    comment_data: CommentBase,
+    comment_data: CommentUpdate,
     service: CommentService = Depends(get_comment_service),
 ) -> CommentResponse:
     logger.info(f"Updating comment {comment_id}")

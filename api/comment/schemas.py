@@ -8,6 +8,10 @@ class CommentBase(BaseModel):
     body: str
 
 
+class CommentUpdate(BaseModel):
+    body: str
+
+
 class CommentResponse(CommentBase):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID

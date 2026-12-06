@@ -65,7 +65,7 @@ def test_update_comment_by_id(mocker):
 
     response = client.patch(
         f"/api/v1/comments/{comment['id']}",
-        json={"product_id": str(comment["product_id"]), "body": comment["body"]},
+        json={"body": comment["body"]},
     )
 
     assert response.status_code == 200

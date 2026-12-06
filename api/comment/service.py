@@ -1,6 +1,6 @@
 from api.comment.models import Comment
 from api.comment.repository import CommentRepository
-from api.comment.schemas import CommentBase, CommentResponse
+from api.comment.schemas import CommentBase, CommentResponse, CommentUpdate
 
 
 class CommentService:
@@ -21,7 +21,7 @@ class CommentService:
         return CommentResponse.model_validate(comment)
 
     def update_comment_by_id(
-        self, comment_id: str, comment_data: CommentBase
+        self, comment_id: str, comment_data: CommentUpdate
     ) -> CommentResponse:
         comment = self.repository.update_by_id(comment_id, comment_data)
         return CommentResponse.model_validate(comment)
