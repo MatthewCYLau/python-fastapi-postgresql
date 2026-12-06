@@ -10,3 +10,16 @@ spec:
     - port: metrics
       path: /metrics
       interval: 30s
+---
+apiVersion: monitoring.googleapis.com/v1
+kind: PodMonitoring
+metadata:
+  name: istio-proxy-metrics
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: python-fastapi-postgresql
+  endpoints:
+    - port: 15090
+      path: /stats/prometheus
+      interval: 30s
