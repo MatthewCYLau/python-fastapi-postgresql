@@ -1,3 +1,4 @@
+from api.config.exception import NotFoundException
 from api.config.logging import get_logger
 from api.product.models import Product
 from api.product.repository import ProductRepository
@@ -22,6 +23,12 @@ class ProductService:
 
     def get_product_by_id(self, product_id: int) -> ProductResponse:
         product = self.repository.get_by_id(product_id)
+        return ProductResponse.model_validate(product)
+
+    def get_product_by_name(self, product_name: str) -> ProductResponse:
+        product = self.repository.get_by_name(product_name)
+        if product is None:
+            raise NotFoundException(f"Product with name {product_name} not found")
         return ProductResponse.model_validate(product)
 
     def update_product_by_id(

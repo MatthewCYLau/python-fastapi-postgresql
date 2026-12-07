@@ -45,14 +45,19 @@ def create_product(
     return service.create_product(product_data)
 
 
-@router.get("/", response_model=list[ProductResponse])
+@router.get("/", response_model=list[ProductResponse] | ProductResponse)
 def get_all_products(
     service: ProductService = Depends(get_read_only_product_service),
     limit: int = None,
     pageSize: int = 5,
     currentPage: int = 1,
-) -> list[ProductResponse]:
-    """Get all products."""
+    name: str | None = None,
+) -> list[ProductResponse] | ProductResponse:
+    """Get products, optionally filtered by name."""
+    if name is not None:
+        logger.debug(f"Fetching product by name {name}")
+        return service.get_product_by_name(name)
+
     logger.debug("Fetching all products")
     try:
         products = service.get_all_products(limit, pageSize, currentPage)
