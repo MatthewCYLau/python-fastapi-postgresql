@@ -48,6 +48,15 @@ data "google_iam_policy" "this" {
   }
 }
 
+resource "google_project_iam_custom_role" "storage_bucket_creator" {
+  role_id     = "storageBucketCreator"
+  title       = "Storage Bucket Creator"
+  description = "Allows the application to create Cloud Storage buckets"
+  permissions = [
+    "storage.buckets.create",
+  ]
+}
+
 resource "google_storage_bucket_iam_policy" "this" {
   bucket      = google_storage_bucket.this.name
   policy_data = data.google_iam_policy.this.policy_data
