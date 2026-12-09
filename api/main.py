@@ -33,7 +33,8 @@ from api.transaction.views import router as transaction_router
 from api.queue.views import router as queue_router
 from api.secret.views import router as secret_router
 from api.resource.views import router as resource_router
-from api.config.database import Base, get_database_engine, get_session
+from api.config.database import Base, SessionLocal, get_database_engine, get_session
+from api.seed import seed_data
 from prometheus_client import (
     generate_latest,
     CONTENT_TYPE_LATEST,
@@ -44,6 +45,17 @@ setup_logging()
 logger = get_logger(__name__)
 
 
+def _database_configured() -> bool:
+    return bool(
+        (
+            os.environ.get("DB_HOST")
+            or os.getenv("SQLITE_IN_MEMORY_DB")
+            or os.environ.get("INSTANCE_CONNECTION_NAME")
+        )
+        and not os.getenv("GITHUB_ACTIONS")
+    )
+
+
 def log_utc_time_now():
     logger.info(
         f"{'UTC time now:':<20}{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')}"
@@ -52,6 +64,10 @@ def log_utc_time_now():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if _database_configured():
+        with SessionLocal() as session:
+            seed_data(session)
+
     scheduler = BackgroundScheduler()
     scheduler.add_job(log_utc_time_now, "interval", minutes=1)
     scheduler.start()
@@ -60,12 +76,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-if (
-    os.environ.get("DB_HOST")
-    or os.getenv("SQLITE_IN_MEMORY_DB")
-    or os.environ.get("INSTANCE_CONNECTION_NAME")
-) and not os.getenv("GITHUB_ACTIONS"):
-    Base.metadata.create_all(bind=get_database_engine())
+if _database_configured():
+    Base.metadata.create_all(bind=SessionLocal.kw["bind"])
 
 app.include_router(user_router)
 app.include_router(product_router)
