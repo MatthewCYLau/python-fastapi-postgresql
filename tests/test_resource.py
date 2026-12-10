@@ -61,4 +61,5 @@ def test_create_storage_bucket_requests_private_bucket(mocker):
     client_factory.return_value.bucket.assert_called_once_with("demo-bucket-123")
     assert bucket.iam_configuration.uniform_bucket_level_access_enabled is True
     assert bucket.iam_configuration.public_access_prevention == "enforced"
+    assert bucket.labels == {"created-by": "api", "managed-by": "api"}
     bucket.create.assert_called_once_with(location="US", project=GCP_PROJECT_ID)

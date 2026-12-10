@@ -28,6 +28,7 @@ def create_storage_bucket(bucket_name: str) -> None:
     bucket = client.bucket(bucket_name)
     bucket.iam_configuration.uniform_bucket_level_access_enabled = True
     bucket.iam_configuration.public_access_prevention = "enforced"
+    bucket.labels = dict.fromkeys(("created-by", "managed-by"), "api")
     bucket.create(location="US", project=GCP_PROJECT_ID)
     logger.info(
         "Created Cloud Storage bucket %s in project %s", bucket_name, GCP_PROJECT_ID
