@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from api.config.constants import GCP_PROJECT_ID
 from api.config.security import get_current_user
 from api.main import app
-from api.resource.views import create_storage_bucket
+from api.resource.views import create_storage_bucket, update_dummy_dataframe_csv
 
 client = TestClient(app)
 
@@ -28,7 +28,7 @@ def test_request_storage_bucket_queues_creation(authenticated_client, mocker):
     assert response.json() == {
         "status": "accepted",
         "bucket_name": "demo-bucket-123",
-        "message": "Bucket creation queued.",
+        "message": "Bucket creation and CSV initialization queued.",
     }
     create_bucket.assert_called_once_with("demo-bucket-123")
 
@@ -54,6 +54,7 @@ def test_request_storage_bucket_requires_authentication():
 def test_create_storage_bucket_requests_private_bucket(mocker):
     client_factory = mocker.patch("api.resource.views.storage.Client")
     bucket = client_factory.return_value.bucket.return_value
+    blob = bucket.blob.return_value
 
     create_storage_bucket("demo-bucket-123")
 
@@ -63,3 +64,21 @@ def test_create_storage_bucket_requests_private_bucket(mocker):
     assert bucket.iam_configuration.public_access_prevention == "enforced"
     assert bucket.labels == {"created-by": "api", "managed-by": "api"}
     bucket.create.assert_called_once_with(location="US", project=GCP_PROJECT_ID)
+    bucket.blob.assert_called_once_with("data/dummy.csv")
+    blob.upload_from_string.assert_called_once_with(
+        "id,name\n1,example-1\n2,example-2\n3,example-3\n",
+        content_type="text/csv",
+    )
+
+
+def test_update_dummy_dataframe_csv_overwrites_the_data_blob(mocker):
+    bucket = mocker.Mock()
+    blob = bucket.blob.return_value
+
+    update_dummy_dataframe_csv(bucket)
+
+    bucket.blob.assert_called_once_with("data/dummy.csv")
+    blob.upload_from_string.assert_called_once_with(
+        "id,name\n1,example-1\n2,example-2\n3,example-3\n",
+        content_type="text/csv",
+    )
