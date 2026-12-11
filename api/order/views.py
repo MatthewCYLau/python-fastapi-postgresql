@@ -174,7 +174,7 @@ def export_daily_top_product_sales():
     try:
         engine = get_database_engine()
         with engine.connect() as conn:
-            orders_df = pd.read_sql(DAILY_PRODUCT_SALES_QUERY, conn)
+            orders_df = pd.read_sql(DAILY_PRODUCT_SALES_QUERY, conn.connection)
 
         report_df = build_daily_top_product_sales_dataframe(orders_df)
         blob_name = CloudStorageConnector(
