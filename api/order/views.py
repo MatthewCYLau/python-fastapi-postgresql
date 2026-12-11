@@ -6,6 +6,7 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from api.auth.views import get_current_user
+from api.config.constants import CLOUD_STORAGE_BUCKET_NAME
 from api.config.database import SessionLocal, get_database_engine, get_session
 from api.config.exception import BadRequestException, TooManyRequestsException
 from api.config.logging import get_logger
@@ -19,6 +20,7 @@ from api.order.schemas import (
 )
 from api.order.service import OrderService
 from api.user.schemas import UserResponse
+from api.utils.cloud_storage_connector import CloudStorageConnector
 from api.utils.date_util import validate_date_string
 from api.utils.rate_limiter import RateLimiter
 
@@ -32,6 +34,33 @@ router = APIRouter(
 )
 rate_limiter = RateLimiter()
 query = "SELECT * FROM orders;"
+DAILY_PRODUCT_SALES_QUERY = """
+SELECT orders.created_at, products.name AS product_name, orders.total_cost
+FROM orders
+JOIN products ON products.id = orders.product_id
+"""
+
+
+def build_daily_top_product_sales_dataframe(orders_df: pd.DataFrame) -> pd.DataFrame:
+    columns = ["date", "product_name", "total_sales"]
+    if orders_df.empty:
+        return pd.DataFrame(columns=columns)
+
+    sales_df = orders_df.copy()
+    sales_df["date"] = pd.to_datetime(sales_df["created_at"]).dt.date
+    sales_by_product_df = (
+        sales_df.groupby(["date", "product_name"], as_index=False)["total_cost"]
+        .sum()
+        .rename(columns={"total_cost": "total_sales"})
+    )
+    daily_max_sales = sales_by_product_df.groupby("date")["total_sales"].transform(
+        "max"
+    )
+    return (
+        sales_by_product_df.loc[sales_by_product_df["total_sales"] == daily_max_sales]
+        .sort_values(["date", "product_name"])
+        .reset_index(drop=True)
+    )
 
 
 def get_order_service(session: Session = Depends(get_session)) -> OrderService:
@@ -135,6 +164,35 @@ async def get_all_orders_dataframe():
         }
     except Exception as e:
         logger.error(f"Failed to fetch orders dataframe: {str(e)}")
+        raise
+
+
+@router.post("/reports/daily-product-sales")
+def export_daily_top_product_sales():
+    """Upload a CSV of the highest-revenue product or products for each day."""
+    logger.info("Generating daily top-product sales report")
+    try:
+        engine = get_database_engine()
+        with engine.connect() as conn:
+            orders_df = pd.read_sql(DAILY_PRODUCT_SALES_QUERY, conn)
+
+        report_df = build_daily_top_product_sales_dataframe(orders_df)
+        blob_name = CloudStorageConnector(
+            bucket_name=CLOUD_STORAGE_BUCKET_NAME
+        ).upload_csv_content(
+            report_df.to_csv(index=False),
+            file_name_prefix="daily-product-sales",
+        )
+
+        return {
+            "status": "success",
+            "row_count": len(report_df),
+            "blob_name": blob_name,
+            "gcs_uri": f"gs://{CLOUD_STORAGE_BUCKET_NAME}/{blob_name}",
+            "data": report_df.to_dict(orient="records"),
+        }
+    except Exception as e:
+        logger.error(f"Failed to export daily top-product sales report: {e}")
         raise
 
 

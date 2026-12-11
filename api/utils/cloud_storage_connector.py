@@ -13,6 +13,23 @@ class CloudStorageConnector:
         self.storage_client = storage.Client()
         self.placeholder_text = ["Column A,Column B", "Value A,Value B"]
 
+    def upload_csv_content(
+        self, csv_content: str, file_name_prefix: str = "export"
+    ) -> str:
+        bucket = self.storage_client.bucket(self.bucket_name)
+
+        london_timezone = pytz.timezone("Europe/London")
+        timestamp = (
+            datetime.now(timezone.utc)
+            .astimezone(london_timezone)
+            .strftime("%Y%m%d%H%M%S")
+        )
+        blob_name = f"uploads/{timestamp}-{file_name_prefix}.csv"
+        blob = bucket.blob(blob_name)
+        blob.upload_from_string(csv_content, content_type="text/csv")
+
+        return blob_name
+
     def upload_csv_file(self) -> str:
         bucket = self.storage_client.bucket(self.bucket_name)
 
