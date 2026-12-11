@@ -170,3 +170,55 @@ resource "google_monitoring_alert_policy" "cloud_run_error_alert" {
     auto_close = "1800s"
   }
 }
+
+resource "google_logging_metric" "cloud_run_unauthorized_count" {
+  name        = "cloudrun-${var.cloud_run_service_name}-unauthorized-count"
+  description = "Counts HTTP 401 responses for Cloud Run service ${var.cloud_run_service_name}"
+
+  filter = <<-EOT
+    resource.type="cloud_run_revision"
+    resource.labels.service_name="${var.cloud_run_service_name}"
+    httpRequest.status=401
+  EOT
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "INT64"
+    unit        = "1"
+  }
+}
+
+resource "google_monitoring_alert_policy" "cloud_run_unauthorized_alert" {
+  display_name = "Cloud Run Unauthorized Responses High: ${var.cloud_run_service_name}"
+  combiner     = "OR"
+
+  conditions {
+    display_name = "401 responses > 10 in 5m"
+
+    condition_threshold {
+      filter          = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.cloud_run_unauthorized_count.name}\" resource.type=\"cloud_run_revision\""
+      duration        = "0s"
+      comparison      = "COMPARISON_GT"
+      threshold_value = 10
+
+      aggregations {
+        alignment_period     = "300s"
+        per_series_aligner   = "ALIGN_SUM"
+        cross_series_reducer = "REDUCE_SUM"
+        group_by_fields      = ["resource.label.service_name"]
+      }
+
+      trigger {
+        count = 1
+      }
+    }
+  }
+
+  notification_channels = [
+    google_monitoring_notification_channel.email.name
+  ]
+
+  alert_strategy {
+    auto_close = "1800s"
+  }
+}
