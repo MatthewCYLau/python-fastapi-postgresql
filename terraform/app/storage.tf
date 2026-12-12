@@ -1,6 +1,6 @@
 resource "google_storage_bucket" "this" {
   name          = "python-fastapi-assets"
-  location      = "EUROPE-WEST2"
+  location      = upper(var.region)
   storage_class = "STANDARD"
   force_destroy = true
   labels = {
@@ -64,7 +64,7 @@ resource "google_storage_bucket_iam_policy" "this" {
 
 resource "google_storage_bucket" "assets_uniform_access" {
   name          = "python-fastapi-assets-uniform-access"
-  location      = "EUROPE-WEST2"
+  location      = upper(var.region)
   storage_class = "STANDARD"
   force_destroy = true
   labels = {
