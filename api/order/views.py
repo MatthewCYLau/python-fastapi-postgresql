@@ -1,5 +1,6 @@
 from functools import lru_cache
 from typing import Annotated, Literal
+import time
 import uuid
 from fastapi import APIRouter, Depends, Query, status
 import pandas as pd
@@ -172,7 +173,14 @@ def create_order(
     NEW_ORDERS_TOTAL.labels(quantity=order_data.quantity, status="new").inc()
 
     if rate_limiter.is_allowed(user_id):
-        return OrderService(session).create_order(order_data, user_id)
+        started_at = time.perf_counter()
+        try:
+            return OrderService(session).create_order(order_data, user_id)
+        finally:
+            elapsed_ms = (time.perf_counter() - started_at) * 1000
+            logger.info(
+                "Order creation took %.2f ms for user ID %s", elapsed_ms, user_id
+            )
     else:
         raise TooManyRequestsException()
 
