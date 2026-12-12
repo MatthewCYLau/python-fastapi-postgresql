@@ -1,7 +1,7 @@
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal
 import uuid
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 import pandas as pd
 from sqlalchemy.orm import Session
 
@@ -60,6 +60,95 @@ def build_daily_top_product_sales_dataframe(orders_df: pd.DataFrame) -> pd.DataF
         sales_by_product_df.loc[sales_by_product_df["total_sales"] == daily_max_sales]
         .sort_values(["date", "product_name"])
         .reset_index(drop=True)
+    )
+
+
+def build_daily_product_sales_dataframe(
+    orders_df: pd.DataFrame,
+    report_type: Literal["max", "min", "mean", "combined"],
+) -> pd.DataFrame:
+    if report_type == "max":
+        return build_daily_top_product_sales_dataframe(orders_df)
+
+    if orders_df.empty:
+        if report_type == "min":
+            return pd.DataFrame(columns=["date", "product_name", "total_sales"])
+        if report_type == "mean":
+            return pd.DataFrame(columns=["date", "mean_sales"])
+        return pd.DataFrame(
+            columns=[
+                "date",
+                "max_sales",
+                "max_product_names",
+                "min_sales",
+                "min_product_names",
+                "mean_sales",
+            ]
+        )
+
+    sales_df = orders_df.copy()
+    sales_df["date"] = pd.to_datetime(sales_df["created_at"]).dt.date
+    sales_by_product_df = (
+        sales_df.groupby(["date", "product_name"], as_index=False)["total_cost"]
+        .sum()
+        .rename(columns={"total_cost": "total_sales"})
+    )
+
+    if report_type == "min":
+        daily_min_sales = sales_by_product_df.groupby("date")["total_sales"].transform(
+            "min"
+        )
+        return (
+            sales_by_product_df.loc[
+                sales_by_product_df["total_sales"] == daily_min_sales
+            ]
+            .sort_values(["date", "product_name"])
+            .reset_index(drop=True)
+        )
+
+    if report_type == "mean":
+        return (
+            sales_by_product_df.groupby("date", as_index=False)["total_sales"]
+            .mean()
+            .rename(columns={"total_sales": "mean_sales"})
+        )
+
+    daily_sales_df = sales_by_product_df.groupby("date")["total_sales"].agg(
+        max_sales="max",
+        min_sales="min",
+        mean_sales="mean",
+    )
+    max_products_df = (
+        sales_by_product_df.loc[
+            sales_by_product_df["total_sales"]
+            == sales_by_product_df.groupby("date")["total_sales"].transform("max")
+        ]
+        .groupby("date")["product_name"]
+        .agg("; ".join)
+        .rename("max_product_names")
+    )
+    min_products_df = (
+        sales_by_product_df.loc[
+            sales_by_product_df["total_sales"]
+            == sales_by_product_df.groupby("date")["total_sales"].transform("min")
+        ]
+        .groupby("date")["product_name"]
+        .agg("; ".join)
+        .rename("min_product_names")
+    )
+    return (
+        daily_sales_df.join(max_products_df)
+        .join(min_products_df)
+        .reset_index()[
+            [
+                "date",
+                "max_sales",
+                "max_product_names",
+                "min_sales",
+                "min_product_names",
+                "mean_sales",
+            ]
+        ]
     )
 
 
@@ -168,31 +257,39 @@ async def get_all_orders_dataframe():
 
 
 @router.post("/reports/daily-product-sales")
-def export_daily_top_product_sales():
-    """Upload a CSV of the highest-revenue product or products for each day."""
-    logger.info("Generating daily top-product sales report")
+def export_daily_product_sales(
+    report_type: Literal["max", "min", "mean", "combined"] = Query("max"),
+):
+    """Upload a selected daily product-sales summary CSV."""
+    logger.info("Generating daily product-sales report of type %s", report_type)
     try:
         engine = get_database_engine()
         with engine.connect() as conn:
             orders_df = pd.read_sql(DAILY_PRODUCT_SALES_QUERY, conn.connection)
 
-        report_df = build_daily_top_product_sales_dataframe(orders_df)
+        report_df = build_daily_product_sales_dataframe(orders_df, report_type)
+        file_name_prefix = (
+            "daily-product-sales"
+            if report_type == "max"
+            else f"daily-product-sales-{report_type}"
+        )
         blob_name = CloudStorageConnector(
             bucket_name=CLOUD_STORAGE_BUCKET_NAME
         ).upload_csv_content(
             report_df.to_csv(index=False),
-            file_name_prefix="daily-product-sales",
+            file_name_prefix=file_name_prefix,
         )
 
         return {
             "status": "success",
+            "report_type": report_type,
             "row_count": len(report_df),
             "blob_name": blob_name,
             "gcs_uri": f"gs://{CLOUD_STORAGE_BUCKET_NAME}/{blob_name}",
             "data": report_df.to_dict(orient="records"),
         }
     except Exception as e:
-        logger.error(f"Failed to export daily top-product sales report: {e}")
+        logger.error(f"Failed to export daily product-sales report: {e}")
         raise
 
 
