@@ -15,6 +15,7 @@ def mock_comment():
         "body": "A helpful comment",
         "likes": 0,
         "created_at": datetime.now(),
+        "last_modified": datetime.now(),
     }
 
 
@@ -29,6 +30,7 @@ def test_get_comments(mocker):
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]["likes"] == 0
+    assert response.json()[0]["last_modified"] == comment["last_modified"].isoformat()
 
 
 def test_create_comment(mocker):

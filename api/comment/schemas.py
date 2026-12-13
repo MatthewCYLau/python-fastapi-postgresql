@@ -17,10 +17,10 @@ class CommentUpdate(BaseModel):
     def validate_update_fields(self):
         if not self.model_fields_set:
             raise ValueError("At least one field must be provided")
-        if "body" in self.model_fields_set and self.body is None:
-            raise ValueError("body cannot be null")
-        if "likes" in self.model_fields_set and self.likes is None:
-            raise ValueError("likes cannot be null")
+
+        for field in self.__class__.model_fields:
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null")
         return self
 
 
@@ -28,3 +28,4 @@ class CommentResponse(CommentBase):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     created_at: datetime
+    last_modified: datetime
