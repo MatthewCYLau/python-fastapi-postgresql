@@ -27,7 +27,11 @@ class CommentRepository:
 
     def create(self, comment_data) -> Comment:
 
-        comment = Comment(product_id=comment_data.product_id, body=comment_data.body)
+        comment = Comment(
+            product_id=comment_data.product_id,
+            body=comment_data.body,
+            likes=comment_data.likes,
+        )
         self.session.add(comment)
         self.session.commit()
         self.session.refresh(comment)

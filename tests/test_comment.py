@@ -13,6 +13,7 @@ def mock_comment():
         "id": uuid.uuid4(),
         "product_id": uuid.uuid4(),
         "body": "A helpful comment",
+        "likes": 0,
         "created_at": datetime.now(),
     }
 
@@ -27,11 +28,12 @@ def test_get_comments(mocker):
 
     assert response.status_code == 200
     assert len(response.json()) == 1
+    assert response.json()[0]["likes"] == 0
 
 
 def test_create_comment(mocker):
     comment = mock_comment()
-    mocker.patch(
+    create = mocker.patch(
         "api.comment.repository.CommentRepository.create", return_value=comment
     )
 
@@ -42,6 +44,9 @@ def test_create_comment(mocker):
 
     assert response.status_code == 201
     assert response.json()["id"] == str(comment["id"])
+    assert response.json()["likes"] == 0
+    create.assert_called_once()
+    assert create.call_args.args[0].likes == 0
 
 
 def test_get_comment_by_id(mocker):
@@ -70,6 +75,32 @@ def test_update_comment_by_id(mocker):
 
     assert response.status_code == 200
     assert response.json()["body"] == "An updated comment"
+
+
+def test_update_comment_likes(mocker):
+    comment = mock_comment()
+    comment["likes"] = 3
+    update = mocker.patch(
+        "api.comment.repository.CommentRepository.update_by_id", return_value=comment
+    )
+
+    response = client.patch(
+        f"/api/v1/comments/{comment['id']}",
+        json={"likes": 3},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["likes"] == 3
+    assert update.call_args.args[1].likes == 3
+
+
+def test_update_comment_likes_rejects_negative_value():
+    response = client.patch(
+        f"/api/v1/comments/{uuid.uuid4()}",
+        json={"likes": -1},
+    )
+
+    assert response.status_code == 422
 
 
 def test_delete_comment_by_id(mocker):

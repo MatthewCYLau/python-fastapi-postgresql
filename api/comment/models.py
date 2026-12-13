@@ -1,4 +1,4 @@
-from sqlalchemy import TIMESTAMP, Column, ForeignKey, String
+from sqlalchemy import TIMESTAMP, Column, ForeignKey, Integer, String
 from datetime import datetime
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -18,3 +18,6 @@ class Comment(Base):
     body = Column(String, unique=True, index=True, nullable=False)
     created_at = Column(TIMESTAMP(timezone=True), default=datetime.now())
     product_id: Mapped[UUID] = mapped_column(ForeignKey("products.id"))
+    likes: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
