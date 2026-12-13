@@ -1,7 +1,7 @@
 import pytest
 import requests
 
-BASE_URL = "https://python-fastapi-postgresql-620656388728.europe-west1.run.app"
+BASE_URL = "https://python-fastapi-postgresql-620656388728.asia-east2.run.app"
 AUTH_URL = f"{BASE_URL}/api/v1/auth"
 ORDERS_URL = f"{BASE_URL}/api/v1/orders"
 
