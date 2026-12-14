@@ -51,6 +51,53 @@ def test_request_storage_bucket_requires_authentication():
     assert response.status_code == 401
 
 
+def test_parse_yaml_file_returns_parsed_json(authenticated_client):
+    response = authenticated_client.post(
+        "/api/v1/resources/parse-yaml",
+        files={
+            "file": (
+                "example.yaml",
+                "data:\n"
+                "  parent:\n"
+                "    mandatory_child: foo\n"
+                "    optional_child: bar\n",
+                "application/yaml",
+            )
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "data": {
+            "parent": {
+                "mandatory_child": "foo",
+                "optional_child": "bar",
+            },
+        }
+    }
+
+
+@pytest.mark.parametrize(
+    ("filename", "content", "expected_status"),
+    [
+        ("example.yml", "data:\n  parent: {}\n", 400),
+        ("example.yaml", "data: [", 400),
+        ("example.yaml", "children: {}\n", 422),
+        ("example.yaml", "data: {}\n", 422),
+        ("example.yaml", "data:\n  parent: {}\n", 422),
+    ],
+)
+def test_parse_yaml_file_rejects_invalid_input(
+    authenticated_client, filename, content, expected_status
+):
+    response = authenticated_client.post(
+        "/api/v1/resources/parse-yaml",
+        files={"file": (filename, content, "application/yaml")},
+    )
+
+    assert response.status_code == expected_status
+
+
 def test_create_storage_bucket_requests_private_bucket(mocker):
     client_factory = mocker.patch("api.resource.views.storage.Client")
     bucket = client_factory.return_value.bucket.return_value

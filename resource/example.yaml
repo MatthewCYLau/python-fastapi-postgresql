@@ -1,0 +1,4 @@
+data:
+  parent:
+    mandatory_child: foo
+    optional_child: bar

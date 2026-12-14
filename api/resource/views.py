@@ -1,7 +1,16 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    HTTPException,
+    UploadFile,
+    status,
+)
 from google.cloud import storage
 import pandas as pd
 from pydantic import BaseModel, Field
+import yaml
 
 from api.config.constants import GCP_PROJECT_ID
 from api.config.logging import get_logger
@@ -61,3 +70,45 @@ def request_storage_bucket(
         "bucket_name": request.bucket_name,
         "message": "Bucket creation and CSV initialization queued.",
     }
+
+
+@router.post("/parse-yaml")
+async def parse_yaml_file(file: UploadFile = File(...)) -> dict[str, object]:
+    if not file.filename or not file.filename.lower().endswith(".yaml"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file must have a .yaml extension.",
+        )
+
+    try:
+        document = yaml.safe_load((await file.read()).decode("utf-8"))
+    except (UnicodeDecodeError, yaml.YAMLError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file must contain valid UTF-8 YAML.",
+        ) from exc
+
+    if not isinstance(document, dict):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="YAML document must be a mapping.",
+        )
+
+    data = document.get("data")
+    if not isinstance(data, dict):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="YAML document must contain a 'data' mapping.",
+        )
+
+    parent = data.get("parent")
+    if not isinstance(parent, dict) or "mandatory_child" not in parent:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                "YAML document must contain a 'data.parent' mapping with a "
+                "'mandatory_child' field."
+            ),
+        )
+
+    return document

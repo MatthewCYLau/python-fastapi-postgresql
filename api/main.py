@@ -33,6 +33,7 @@ from api.transaction.views import router as transaction_router
 from api.queue.views import router as queue_router
 from api.secret.views import router as secret_router
 from api.resource.views import router as resource_router
+from api.github_actions.views import router as github_actions_router
 from api.config.database import Base, SessionLocal, get_database_engine, get_session
 from api.seed import seed_data
 from prometheus_client import (
@@ -88,6 +89,7 @@ app.include_router(transaction_router)
 app.include_router(queue_router)
 app.include_router(secret_router)
 app.include_router(resource_router)
+app.include_router(github_actions_router)
 
 
 app.add_middleware(MetricsMiddleware)
