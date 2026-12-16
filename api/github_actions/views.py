@@ -1,8 +1,9 @@
 import os
 from typing import Any
+from urllib.parse import quote
 
 import requests
-from fastapi import APIRouter, HTTPException, Path
+from fastapi import APIRouter, HTTPException, Path, Query
 from pydantic import BaseModel, ValidationError
 
 from api.config.logging import get_logger
@@ -38,7 +39,11 @@ class WorkflowRunResponse(BaseModel):
     jobs: list[WorkflowJob]
 
 
-def _github_get(endpoint: str, params: dict[str, int] | None = None) -> Any:
+def _github_get_response(
+    endpoint: str,
+    params: dict[str, int | str] | None = None,
+    not_found_detail: str = "GitHub workflow run not found.",
+) -> requests.Response:
     headers = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
@@ -61,7 +66,7 @@ def _github_get(endpoint: str, params: dict[str, int] | None = None) -> Any:
         ) from exc
 
     if response.status_code == 404:
-        raise HTTPException(status_code=404, detail="GitHub workflow run not found.")
+        raise HTTPException(status_code=404, detail=not_found_detail)
     if response.status_code != 200:
         logger.error("GitHub API returned HTTP %s", response.status_code)
         raise HTTPException(
@@ -69,6 +74,11 @@ def _github_get(endpoint: str, params: dict[str, int] | None = None) -> Any:
             detail=f"GitHub API returned HTTP {response.status_code}.",
         )
 
+    return response
+
+
+def _github_get(endpoint: str, params: dict[str, int | str] | None = None) -> Any:
+    response = _github_get_response(endpoint, params)
     try:
         return response.json()
     except ValueError as exc:
@@ -143,3 +153,30 @@ def get_workflow_run(
 
     jobs = _get_workflow_jobs(owner, repo, run_id)
     return WorkflowRunResponse(pipeline=pipeline, jobs=jobs)
+
+
+@router.get(
+    "/{owner}/{repo}/files/etag",
+    summary="Get the ETag for a GitHub repository file",
+)
+def get_github_file_etag(
+    owner: str = Path(pattern=r"^[A-Za-z0-9-]+$"),
+    repo: str = Path(pattern=r"^[A-Za-z0-9._-]+$"),
+    path: str = Query(min_length=1),
+    ref: str | None = None,
+) -> dict[str, str]:
+    encoded_path = quote(path, safe="/")
+    params = {"ref": ref} if ref else None
+    response = _github_get_response(
+        f"/repos/{owner}/{repo}/contents/{encoded_path}",
+        params=params,
+        not_found_detail="GitHub file not found.",
+    )
+    etag = response.headers.get("ETag")
+    if not etag:
+        logger.error("GitHub API response did not include an ETag")
+        raise HTTPException(
+            status_code=502, detail="GitHub API response did not include an ETag."
+        )
+
+    return {"etag": etag}

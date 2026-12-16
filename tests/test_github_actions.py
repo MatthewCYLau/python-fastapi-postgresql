@@ -7,10 +7,15 @@ from api.main import app
 client = TestClient(app)
 
 
-def _response(payload: dict[str, object], status_code: int = 200) -> Mock:
+def _response(
+    payload: dict[str, object],
+    status_code: int = 200,
+    headers: dict[str, str] | None = None,
+) -> Mock:
     response = Mock()
     response.status_code = status_code
     response.json.return_value = payload
+    response.headers = headers or {}
     return response
 
 
@@ -103,3 +108,39 @@ def test_get_workflow_run_returns_gateway_error_for_github_failures():
 
     assert response.status_code == 502
     assert response.json()["detail"] == "GitHub API returned HTTP 403."
+
+
+def test_get_github_file_etag_returns_file_etag():
+    with patch(
+        "api.github_actions.views.requests.get",
+        return_value=_response({}, headers={"ETag": '"abc123"'}),
+    ) as github_get:
+        response = client.get(
+            "/api/v1/github-actions/MatthewCYLau/python-fastapi-postgresql/"
+            "files/etag",
+            params={"path": "sql/access.sql", "ref": "master"},
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {"etag": '"abc123"'}
+    assert github_get.call_args.args[0] == (
+        "https://api.github.com/repos/MatthewCYLau/python-fastapi-postgresql/"
+        "contents/sql/access.sql"
+    )
+    assert github_get.call_args.kwargs["params"] == {"ref": "master"}
+
+
+def test_get_github_file_etag_returns_gateway_error_without_etag():
+    with patch(
+        "api.github_actions.views.requests.get",
+        return_value=_response({}),
+    ):
+        response = client.get(
+            "/api/v1/github-actions/example/project/files/etag",
+            params={"path": "sql/access.sql"},
+        )
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == (
+        "GitHub API response did not include an ETag."
+    )
