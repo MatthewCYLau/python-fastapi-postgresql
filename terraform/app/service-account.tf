@@ -68,6 +68,12 @@ resource "google_secret_manager_secret_iam_member" "jwt_secret_access" {
   member    = "serviceAccount:${google_service_account.cloud_sql_instance_user.email}"
 }
 
+resource "google_secret_manager_secret_iam_member" "github_token_secret_access" {
+  secret_id = "projects/${data.google_project.project.number}/secrets/github-token"
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.cloud_sql_instance_user.email}"
+}
+
 resource "google_project_iam_member" "app_storage_bucket_creator" {
   project = var.project
   role    = google_project_iam_custom_role.storage_bucket_creator.name
