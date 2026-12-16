@@ -179,4 +179,19 @@ def get_github_file_etag(
             status_code=502, detail="GitHub API response did not include an ETag."
         )
 
-    return {"etag": etag}
+    try:
+        file_data = response.json()
+    except ValueError as exc:
+        logger.exception("GitHub API returned invalid file data")
+        raise HTTPException(
+            status_code=502, detail="GitHub API returned an invalid file response."
+        ) from exc
+
+    sha = file_data.get("sha") if isinstance(file_data, dict) else None
+    if not isinstance(sha, str) or not sha:
+        logger.error("GitHub API response did not include a file SHA")
+        raise HTTPException(
+            status_code=502, detail="GitHub API response did not include a file SHA."
+        )
+
+    return {"etag": etag, "sha": sha}

@@ -113,7 +113,9 @@ def test_get_workflow_run_returns_gateway_error_for_github_failures():
 def test_get_github_file_etag_returns_file_etag():
     with patch(
         "api.github_actions.views.requests.get",
-        return_value=_response({}, headers={"ETag": '"abc123"'}),
+        return_value=_response(
+            {"sha": "file-sha-123"}, headers={"ETag": '"abc123"'}
+        ),
     ) as github_get:
         response = client.get(
             "/api/v1/github-actions/MatthewCYLau/python-fastapi-postgresql/"
@@ -122,7 +124,7 @@ def test_get_github_file_etag_returns_file_etag():
         )
 
     assert response.status_code == 200
-    assert response.json() == {"etag": '"abc123"'}
+    assert response.json() == {"etag": '"abc123"', "sha": "file-sha-123"}
     assert github_get.call_args.args[0] == (
         "https://api.github.com/repos/MatthewCYLau/python-fastapi-postgresql/"
         "contents/sql/access.sql"
@@ -143,4 +145,20 @@ def test_get_github_file_etag_returns_gateway_error_without_etag():
     assert response.status_code == 502
     assert response.json()["detail"] == (
         "GitHub API response did not include an ETag."
+    )
+
+
+def test_get_github_file_etag_returns_gateway_error_without_sha():
+    with patch(
+        "api.github_actions.views.requests.get",
+        return_value=_response({}, headers={"ETag": '"abc123"'}),
+    ):
+        response = client.get(
+            "/api/v1/github-actions/example/project/files/etag",
+            params={"path": "sql/access.sql"},
+        )
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == (
+        "GitHub API response did not include a file SHA."
     )
