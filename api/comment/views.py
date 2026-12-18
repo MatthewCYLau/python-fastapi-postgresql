@@ -41,11 +41,13 @@ def get_all_comments(
 
 @router.post("/", status_code=status.HTTP_201_CREATED, response_model=CommentResponse)
 def create_comment(
-    comment_data: CommentBase, service: CommentService = Depends(get_comment_service)
+    comment_data: CommentBase,
+    use_sql: bool = False,
+    service: CommentService = Depends(get_comment_service),
 ):
     """Register a new comment."""
     logger.info(f"Registering comment for product ID {comment_data.product_id}")
-    return service.create_comment(comment_data)
+    return service.create_comment(comment_data, use_sql=use_sql)
 
 
 @router.get("/{comment_id}", response_model=CommentResponse)

@@ -7,7 +7,11 @@ class CommentService:
     def __init__(self, repository: CommentRepository):
         self.repository = repository
 
-    def create_comment(self, comment_data: CommentBase) -> Comment:
+    def create_comment(
+        self, comment_data: CommentBase, use_sql: bool = False
+    ) -> Comment:
+        if use_sql:
+            return self.repository.create_with_sql(comment_data)
         return self.repository.create(comment_data)
 
     def get_all_comments(

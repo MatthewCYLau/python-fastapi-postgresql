@@ -4,6 +4,8 @@ from datetime import datetime
 from fastapi.testclient import TestClient
 
 from api.main import app
+from api.comment.repository import CommentRepository
+from api.comment.schemas import CommentBase
 
 client = TestClient(app)
 
@@ -49,6 +51,49 @@ def test_create_comment(mocker):
     assert response.json()["likes"] == 0
     create.assert_called_once()
     assert create.call_args.args[0].likes == 0
+
+
+def test_create_comment_with_sql(mocker):
+    comment = mock_comment()
+    create_with_sql = mocker.patch(
+        "api.comment.repository.CommentRepository.create_with_sql",
+        return_value=comment,
+    )
+    create = mocker.patch("api.comment.repository.CommentRepository.create")
+
+    response = client.post(
+        "/api/v1/comments/?use_sql=true",
+        json={"product_id": str(comment["product_id"]), "body": comment["body"]},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["id"] == str(comment["id"])
+    create_with_sql.assert_called_once()
+    create.assert_not_called()
+
+
+def test_create_with_sql_binds_comment_values(mocker):
+    comment_data = CommentBase(
+        product_id=uuid.uuid4(),
+        body="comment'); DROP TABLE comments; --",
+    )
+    session = mocker.Mock()
+    created_comment = mocker.sentinel.comment
+    session.get.return_value = created_comment
+    repository = CommentRepository(session)
+
+    result = repository.create_with_sql(comment_data)
+
+    statement, parameters = session.execute.call_args.args
+    assert statement.text == (
+        "INSERT INTO comments (id, product_id, body, likes, created_at) "
+        "VALUES (:id, :product_id, :body, :likes, :created_at)"
+    )
+    assert parameters["body"] == comment_data.body
+    assert comment_data.body not in statement.text
+    assert parameters["product_id"] == comment_data.product_id
+    assert session.commit.call_count == 1
+    assert result is created_comment
 
 
 def test_get_comment_by_id(mocker):
