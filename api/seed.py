@@ -14,6 +14,9 @@ SAMPLE_USERS = (
 )
 SAMPLE_PASSWORD = "demo-password"
 
+TEST_USER = ("1@example.com", date(1990, 4, 23), "GB")
+TEST_USER_PASSWORD = "password"
+
 SAMPLE_PRODUCTS = (
     ("Sample Notebook", 9.99),
     ("Sample Pen", 2.49),
@@ -37,6 +40,19 @@ def seed_data(session: Session) -> None:
                     country=country,
                 )
             )
+
+    email, date_of_birth, country = TEST_USER
+    existing_test_user_id = session.scalar(select(User.id).where(User.email == email))
+    if existing_test_user_id is None:
+        session.add(
+            User(
+                email=email,
+                hashed_password=get_password_hash(TEST_USER_PASSWORD),
+                date_of_birth=date_of_birth,
+                role="basic",
+                country=country,
+            )
+        )
 
     for name, price in SAMPLE_PRODUCTS:
         existing_product_id = session.scalar(

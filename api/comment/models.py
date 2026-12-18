@@ -15,7 +15,7 @@ class Comment(Base):
     id: Mapped[UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, index=True
     )
-    body = Column(String, unique=True, index=True, nullable=False)
+    body = Column(String, unique=False, index=True, nullable=False)
     created_at = Column(TIMESTAMP(timezone=True), default=datetime.now())
     last_modified = Column(
         TIMESTAMP(timezone=True),
