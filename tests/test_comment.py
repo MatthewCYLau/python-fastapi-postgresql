@@ -1,11 +1,13 @@
 import uuid
 from datetime import datetime
 
+import pytest
 from fastapi.testclient import TestClient
 
 from api.main import app
 from api.comment.repository import CommentRepository
 from api.comment.schemas import CommentBase
+from api.config.exception import NotFoundException
 
 client = TestClient(app)
 
@@ -94,6 +96,22 @@ def test_create_with_sql_binds_comment_values(mocker):
     assert parameters["product_id"] == comment_data.product_id
     assert session.commit.call_count == 1
     assert result is created_comment
+
+
+@pytest.mark.parametrize("use_sql", [False, True])
+def test_create_comment_rejects_unknown_product(mocker, use_sql):
+    session = mocker.Mock()
+    session.execute.return_value.scalar_one_or_none.return_value = None
+    repository = CommentRepository(session)
+    comment_data = CommentBase(product_id=uuid.uuid4(), body="A helpful comment")
+
+    with pytest.raises(NotFoundException, match="Product with id .* not found"):
+        if use_sql:
+            repository.create_with_sql(comment_data)
+        else:
+            repository.create(comment_data)
+
+    session.commit.assert_not_called()
 
 
 def test_get_comment_by_id(mocker):

@@ -5,6 +5,7 @@ from sqlalchemy import bindparam, delete, func, select, text, update
 from api.config.exception import NotFoundException
 from api.config.logging import get_logger
 from api.comment.models import Comment
+from api.product.repository import ProductRepository
 
 logger = get_logger(__name__)
 
@@ -29,7 +30,7 @@ class CommentRepository:
         return comment
 
     def create(self, comment_data) -> Comment:
-
+        ProductRepository(self.session).get_by_id(comment_data.product_id)
         comment = Comment(
             product_id=comment_data.product_id,
             body=comment_data.body,
@@ -43,6 +44,7 @@ class CommentRepository:
         return comment
 
     def create_with_sql(self, comment_data) -> Comment:
+        ProductRepository(self.session).get_by_id(comment_data.product_id)
         comment_id = uuid.uuid4()
         query = text(
             "INSERT INTO comments (id, product_id, body, likes, created_at) "
